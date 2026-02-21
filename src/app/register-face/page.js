@@ -70,7 +70,7 @@ function RegisterFaceContent() {
             </div>
 
             <div className="flex justify-center">
-                <WebcamCapture onCapture={handleCapture} label="Register Face" />
+                <WebcamCapture onCapture={handleCapture} label="Register Face" autoCaptureEnabled={false} />
             </div>
         </div>
     );

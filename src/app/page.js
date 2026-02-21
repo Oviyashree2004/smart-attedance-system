@@ -4,7 +4,13 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import LiveAttendance from '@/components/LiveAttendance';
-import { AttendanceBarChart, SalaryDoughnutChart } from '@/components/Charts';
+import {
+    AttendanceBarChart,
+    SalaryDoughnutChart,
+    AttendancePulseChart,
+    PeakTimesBarChart,
+    EmpDistributionChart
+} from '@/components/Charts';
 import { Users, UserCheck, UserX, DollarSign, ArrowUpRight, ArrowDownRight, CalendarCheck, Activity } from 'lucide-react';
 
 const StatCard = ({ title, value, icon: Icon, accentColor, subtitle, trend, trendValue }) => (
@@ -82,6 +88,9 @@ export default function DashboardPage() {
     const [stats, setStats] = useState(null);
     const [chartData, setChartData] = useState(null);
     const [salaryData, setSalaryData] = useState(null);
+    const [pulseData, setPulseData] = useState(null);
+    const [peakData, setPeakData] = useState(null);
+    const [distributionData, setDistributionData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
@@ -98,10 +107,13 @@ export default function DashboardPage() {
                 const today = new Date().toISOString().split('T')[0];
                 const currentMonth = new Date().toISOString().slice(0, 7);
 
-                const [empRes, attRes, salaryRes] = await Promise.allSettled([
+                const [empRes, attRes, salaryRes, pulseRes, peakRes, distRes] = await Promise.allSettled([
                     api.get('/employees/'),
                     api.get(`/attendance/daily?date_str=${today}`),
-                    api.get(`/salary/company-summary?month=${currentMonth}`)
+                    api.get(`/salary/company-summary?month=${currentMonth}`),
+                    api.get('/attendance/stats/pulse'),
+                    api.get('/attendance/stats/peak-times'),
+                    api.get('/employees/stats/distribution')
                 ]);
 
                 const employees = empRes.status === 'fulfilled' ? empRes.value.data : [];
@@ -130,6 +142,15 @@ export default function DashboardPage() {
                     });
                 }
 
+                if (pulseRes.status === 'fulfilled') setPulseData(pulseRes.value.data);
+                if (peakRes.status === 'fulfilled') setPeakData(peakRes.value.data);
+                if (distRes.status === 'fulfilled') {
+                    setDistributionData({
+                        labels: Object.keys(distRes.value.data),
+                        values: Object.values(distRes.value.data)
+                    });
+                }
+
                 setError(null);
             } catch (err) {
                 console.error(err);
@@ -138,14 +159,14 @@ export default function DashboardPage() {
                 setLoading(false);
             }
         };
-        
+
         // Only fetch dashboard data if admin
         if (user?.role === 'admin') {
             fetchData();
         }
     }, [user]);
 
-    if (authLoading) return null; 
+    if (authLoading) return null;
 
     // If user is not admin, show Live Attendance (on the home page)
     if (user && user.role !== 'admin') {
@@ -194,15 +215,37 @@ export default function DashboardPage() {
                 </div>
             )}
 
-            {/* Charts Row */}
+            {/* Charts Grid */}
             {!loading && (
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20 }} className="stagger-children">
-                    <ChartCard title="Weekly Attendance" subtitle="Present vs Absent trends">
-                        <AttendanceBarChart data={chartData} />
-                    </ChartCard>
-                    <ChartCard title="Salary by Department" subtitle="Cost distribution">
-                        <SalaryDoughnutChart data={salaryData} />
-                    </ChartCard>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 20 }} className="stagger-children">
+                    {/* Main Row */}
+                    <div style={{ gridColumn: 'span 8' }}>
+                        <ChartCard title="Weekly Attendance" subtitle="Present vs Absent trends">
+                            <AttendanceBarChart data={chartData} />
+                        </ChartCard>
+                    </div>
+                    <div style={{ gridColumn: 'span 4' }}>
+                        <ChartCard title="Salary by Department" subtitle="Cost distribution">
+                            <SalaryDoughnutChart data={salaryData} />
+                        </ChartCard>
+                    </div>
+
+                    {/* Secondary Row */}
+                    <div style={{ gridColumn: 'span 4' }}>
+                        <ChartCard title="Attendance Pulse" subtitle="14-day percentage trend">
+                            <AttendancePulseChart data={pulseData} />
+                        </ChartCard>
+                    </div>
+                    <div style={{ gridColumn: 'span 4' }}>
+                        <ChartCard title="Peak Entry Times" subtitle="Hourly check-in distribution">
+                            <PeakTimesBarChart data={peakData} />
+                        </ChartCard>
+                    </div>
+                    <div style={{ gridColumn: 'span 4' }}>
+                        <ChartCard title="Staff Distribution" subtitle="Headcount by department">
+                            <EmpDistributionChart data={distributionData} />
+                        </ChartCard>
+                    </div>
                 </div>
             )}
         </div>

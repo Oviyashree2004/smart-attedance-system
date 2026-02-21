@@ -28,11 +28,11 @@ export const AuthProvider = ({ children }) => {
             router.push('/');
             return { success: true };
         } else if (username === 'user' && password === 'user123') {
-            // For testing 1:1 verification, we assign Oviya's Employee ID
+            // 1:1 verification - use the actual emp_id from the database
             const userData = {
                 username: 'User',
                 role: 'user',
-                empId: 'fcf66742' // Oviya's real emp_id
+                empId: '66a09681' // oviyashree's actual emp_id in MySQL
             };
             setUser(userData);
             localStorage.setItem('user', JSON.stringify(userData));

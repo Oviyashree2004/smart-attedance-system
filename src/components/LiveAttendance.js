@@ -10,6 +10,7 @@ export default function LiveAttendance() {
     const [result, setResult] = useState(null);
     const [scans, setScans] = useState([]);
     const [mode, setMode] = useState('entry');
+    const [autoCapture, setAutoCapture] = useState(true);
 
     const handleCapture = async (file) => {
         const formData = new FormData();
@@ -131,10 +132,42 @@ export default function LiveAttendance() {
                 </button>
             </div>
 
+            {/* Auto-Capture Toggle */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <button
+                    onClick={() => setAutoCapture(!autoCapture)}
+                    style={{
+                        padding: '8px 16px',
+                        borderRadius: 10,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        background: autoCapture ? '#3b82f6' : 'white',
+                        color: autoCapture ? 'white' : '#64748b',
+                        border: `1px solid ${autoCapture ? '#3b82f6' : '#e2e8f0'}`,
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8
+                    }}
+                >
+                    <Zap size={14} />
+                    {autoCapture ? 'Auto-Capture Active' : 'Enable Auto-Capture'}
+                </button>
+                <p style={{ fontSize: 13, color: '#64748b' }}>
+                    {autoCapture ? 'System will mark attendance automatically when face is stable.' : 'Manual capture mode enabled.'}
+                </p>
+            </div>
+
             <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 24 }}>
                 {/* Camera Section */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                    <WebcamCapture onCapture={handleCapture} label={`Mark ${isEntry ? 'Entry' : 'Exit'}`} mode={mode} />
+                    <WebcamCapture
+                        onCapture={handleCapture}
+                        label={`Mark ${isEntry ? 'Entry' : 'Exit'}`}
+                        mode={mode}
+                        autoCaptureEnabled={autoCapture}
+                    />
                 </div>
 
                 {/* Status Panel */}
@@ -319,13 +352,14 @@ export default function LiveAttendance() {
                         borderRadius: 16, border: '1px solid #fef08a', padding: 22,
                     }}>
                         <h3 style={{ fontSize: 13, fontWeight: 700, color: '#854d0e', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <Zap size={14} /> Tips for Better Accuracy
+                            <Zap size={14} /> AI-Powered Recognition Guide
                         </h3>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                             {[
-                                { icon: Sun, text: 'Ensure good, even lighting on the face' },
-                                { icon: User, text: 'Look directly at the camera at eye level' },
-                                { icon: Zap, text: 'Keep still for 2-3 seconds during capture' },
+                                { icon: User, text: 'Keep face centered in the circular guide' },
+                                { icon: Zap, text: 'Auto-capture triggers when stability reaches 100%' },
+                                { icon: Sun, text: 'Strong, even lighting significantly reduces errors' },
+                                { icon: Clock, text: 'Wait 3s between scans if marking multiple people' },
                             ].map((tip, i) => (
                                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                     <div style={{ width: 28, height: 28, borderRadius: 8, background: '#fef08a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

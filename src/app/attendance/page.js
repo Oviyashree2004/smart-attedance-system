@@ -5,12 +5,21 @@ import { CalendarCheck, Clock, UserCheck, UserX, Search } from 'lucide-react';
 
 export default function AttendancePage() {
     const [records, setRecords] = useState([]);
+    const [totalEmployees, setTotalEmployees] = useState(0);
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const fetchAttendance = async () => {
-            try { setLoading(true); const res = await api.get(`/attendance/daily?date_str=${date}`); setRecords(res.data); }
+            try {
+                setLoading(true);
+                const [attRes, empRes] = await Promise.all([
+                    api.get(`/attendance/daily?date_str=${date}`),
+                    api.get('/employees')
+                ]);
+                setRecords(attRes.data);
+                setTotalEmployees(empRes.data.length);
+            }
             catch (err) { console.error(err); }
             finally { setLoading(false); }
         };
@@ -18,7 +27,7 @@ export default function AttendancePage() {
     }, [date]);
 
     const presentCount = records.filter(r => r.status === 'Present').length;
-    const absentCount = records.length - presentCount;
+    const absentCount = Math.max(0, totalEmployees - presentCount);
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
